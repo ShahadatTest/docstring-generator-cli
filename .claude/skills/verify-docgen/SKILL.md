@@ -13,7 +13,7 @@ Commands below use Windows paths from the repo root. On POSIX use `.venv/bin/pyt
 
 ```bash
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+.venv/Scripts/python -m pip install -e ".[dev,fill]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
 Python 3.10 or later. `.venv/` is gitignored. `pyproject.toml` limits llama-cpp-python to versions whose Windows wheel runs on a CPU without AVX-512. Others die there with `0xc000001d` (illegal instruction).

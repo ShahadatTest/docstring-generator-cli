@@ -27,17 +27,23 @@ requires-python = ">=3.10"
 dependencies = [
     "typer>=0.12",
     "libcst>=1.1",
-    # PyPI has only an sdist (needs a C++ toolchain); the README install line
-    # adds llama-cpp-python's prebuilt-wheel index.
-    # The Windows wheels are built for the CPU of the machine that built them.
-    # 0.3.30, 0.3.32, 0.3.33 and 0.3.38 use AVX-512 and crash on CPUs without
-    # it. 0.3.37 has no wheel. Run `docgen fill` on such a CPU before raising
-    # the limit.
-    "llama-cpp-python>=0.3.34,<0.3.37",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Optional, because PyPI has only an sdist (needs a C++ toolchain) and a package
+# cannot point pip to llama-cpp-python's prebuilt-wheel index. Without it, `scan`
+# works and `fill` prints the install command.
+fill = [
+    # The Windows wheels are built for the CPU of the machine that built them.
+    # 0.3.30, 0.3.32, 0.3.33 and 0.3.38 use AVX-512 and crash on CPUs without
+    # it. 0.3.37 has no wheel. Run `docgen fill` on such a CPU before raising
+    # the limit.
+    "llama-cpp-python>=0.3.34,<0.3.37; sys_platform != 'darwin'",
+    # The arm64 Mac wheels of 0.3.30 to 0.3.36 are corrupt, so pip cannot unpack
+    # them: https://github.com/abetlen/llama-cpp-python/issues/2402
+    "llama-cpp-python==0.3.38; sys_platform == 'darwin'",
+]
 
 [project.urls]
 Homepage = "https://github.com/brownricee/docstring-generator-cli"
@@ -52,6 +58,7 @@ docgen = "docgen.cli:app"
 packages = ["docgen"]
 
 # hatchling's default sdist is "everything git doesn't ignore", which would
-# ship data/*.jsonl. Name the contents instead.
+# ship data/*.jsonl. Name the contents instead. Without the leading slash, a
+# pattern matches in every folder.
 [tool.hatch.build.targets.sdist]
-include = ["docgen", "pyproject.toml", "README.md", "LICENSE"]
+include = ["/docgen", "/pyproject.toml", "/README.md", "/LICENSE"]
