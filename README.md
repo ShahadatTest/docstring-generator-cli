@@ -152,7 +152,7 @@ docstring-generator-cli/
 
 ## Training
 
-You only need this section to retrain or evaluate the model. Run everything from
+You only need this section to retrain the model. Run everything from
 the repo root:
 
 ```bash
@@ -189,39 +189,6 @@ This needs an NVIDIA GPU with 8 GB of memory:
 
 ```bash
 python -m training.train_small    # -> checkpoints/merged-0.5b/
-```
-
-### Evaluation
-
-`training/evaluate.py` runs a GGUF file on a fixed random sample of
-`data/test.jsonl`. A docstring passes if it meets the same section rules used to
-filter the training data (`is_google_style`). The pass-rate measures format, not
-whether the description is correct.
-
-```bash
-python -m training.evaluate --n 100 --gguf checkpoints/docgen-0.5b-q5_k_m.gguf
-```
-
-The default is 30 samples. To score several files, repeat `--gguf`. The script
-runs on the CPU and needs `docgen` [installed](#install), but not PyTorch.
-
-The released model passes 99 of 100.
-
-### Exporting the GGUF model
-
-After `training.train_small`, convert and quantize the merged model:
-
-```bash
-git clone https://github.com/ggml-org/llama.cpp
-pip install sentencepiece
-# use the clone's bundled gguf-py; an older pip-installed `gguf` breaks the converter
-PYTHONPATH=llama.cpp/gguf-py python llama.cpp/convert_hf_to_gguf.py checkpoints/merged-0.5b \
-    --outtype f16 --outfile checkpoints/docgen-0.5b-f16.gguf
-# llama-imatrix and llama-quantize come in the prebuilt binaries on llama.cpp's Releases page
-llama-imatrix -m checkpoints/docgen-0.5b-f16.gguf -f checkpoints/merged-0.5b/calibration.txt \
-    -o checkpoints/docgen-0.5b.imatrix -c 512 --chunks 80
-llama-quantize --imatrix checkpoints/docgen-0.5b.imatrix checkpoints/docgen-0.5b-f16.gguf \
-    checkpoints/docgen-0.5b-q5_k_m.gguf Q5_K_M
 ```
 
 ## License
