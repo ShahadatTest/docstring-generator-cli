@@ -2,7 +2,6 @@ import ast
 import io
 import os
 import shutil
-import textwrap
 import threading
 import tokenize
 from concurrent.futures import ThreadPoolExecutor
@@ -199,13 +198,30 @@ def function_source(source: str, record: dict) -> str:
     Slices from the `def` line, so decorators are excluded -- matching
     CodeSearchNet's func_code_string, which is what the model was trained on.
 
-    Line endings become \\n. textwrap.dedent takes the \\r of a blank CRLF line
-    for text at column 0 and then strips no indent, and the model answers in
-    CRLF when it is shown CRLF.
+    Line endings become \\n so the model also answers in LF.
     """
     lines = split_lines(source.removeprefix(BOM))
-    code = "".join(lines[record["lineno"] - 1 : record["end_lineno"]])
-    return textwrap.dedent(code.replace("\r\n", "\n").replace("\r", "\n"))
+    lines = lines[record["lineno"] - 1 : record["end_lineno"]]
+    lines = [line.replace("\r\n", "\n").replace("\r", "\n") for line in lines]
+    code = "".join(lines)
+    first_line = lines[0]
+    indent = first_line.removesuffix(first_line.lstrip(" \t\f"))
+    if not indent:
+        return code
+
+    # A comment or a literal can extend to the left of the def line. Remove
+    # the def line's indent where present, leaving literal content intact.
+    literal_lines = set()
+    for token in tokenize.generate_tokens(io.StringIO(code).readline):
+        start_line, start_column = token.start
+        # Python 3.12+ splits f-strings into start, middle and end tokens.
+        if start_column == 0 and tokenize.tok_name[token.type].endswith("STRING_MIDDLE"):
+            literal_lines.add(start_line)
+        literal_lines.update(range(start_line + 1, token.end[0] + 1))
+    return "".join(
+        line if lineno in literal_lines else line.removeprefix(indent)
+        for lineno, line in enumerate(lines, start=1)
+    )
 
 
 def prepare(source: str, record: dict) -> tuple[str, FuncDef]:
@@ -214,7 +230,10 @@ def prepare(source: str, record: dict) -> tuple[str, FuncDef]:
     Raises:
         Unsupported: If this function should be skipped, with the reason.
     """
-    code = function_source(source, record)
+    try:
+        code = function_source(source, record)
+    except (SyntaxError, tokenize.TokenError):
+        raise Unsupported("could not parse in isolation") from None
 
     if len(code) >= MAX_CODE_CHARS:
         raise Unsupported("function too long")
@@ -222,9 +241,6 @@ def prepare(source: str, record: dict) -> tuple[str, FuncDef]:
     try:
         fn = ast.parse(code).body[0]
     except SyntaxError:
-        # IndentationError subclasses SyntaxError, and is what dedent leaves
-        # behind when a nested function's snippet has no common indent to strip
-        # (e.g. it contains a multi-line string starting at column 0).
         raise Unsupported("could not parse in isolation") from None
 
     if not isinstance(fn, FuncDef):

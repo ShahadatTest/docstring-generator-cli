@@ -122,6 +122,31 @@ def test_fill_dry_run_prints_diff_and_changes_nothing(module, stub):
     assert module.read_bytes() == before
 
 
+@pytest.mark.parametrize("body", [
+    '        text = "first"\n#        print(text)\n        return text\n',
+    '        return """first\nsecond\n    third\n"""\n',
+    '        text = "first"\n        return f"""{text}\nsecond\n    third\n"""\n',
+])
+def test_fill_writes_method_with_outdented_lines(tmp_path, stub, body):
+    path = tmp_path / "cart.py"
+    before = "class Cart:\n    def label(self):\n" + body
+    write_source(path, before)
+    stub.text = "Return the label.\n\nReturns:\n    str: The label."
+
+    result = runner.invoke(app, ["fill", str(path), "--write"])
+
+    assert result.exit_code == 0, result.output
+    assert len(stub.calls) == 1, result.output
+    prompt = ast.parse(stub.calls[0]).body[0]
+    original = ast.parse(before).body[0].body[0]
+    assert ast.dump(prompt) == ast.dump(original)
+    updated = read_source(path)
+    assert updated.endswith(body)
+    assert ast.get_docstring(ast.parse(updated).body[0].body[0]).startswith(
+        "Return the label."
+    )
+
+
 @pytest.mark.parametrize("head, rest", [
     pytest.param("", "    x = 1\n", id="plain"),
     pytest.param("", "    x = 1\r\n", id="crlf-line"),
