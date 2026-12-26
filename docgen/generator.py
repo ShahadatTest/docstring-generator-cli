@@ -1,6 +1,5 @@
 import ast
 import hashlib
-import importlib.metadata
 import inspect
 import logging
 import os
@@ -293,13 +292,9 @@ def load_generator(model_path: pathlib.Path | None = None) -> Generator:
     try:
         from llama_cpp import Llama
     except ImportError:
-        requirement = next(
-            r for r in importlib.metadata.requires("docstring-generator-cli")
-            if r.startswith("llama-cpp-python")
-        )
         raise SystemExit(
             "error: llama-cpp-python is not installed. Install it with a prebuilt wheel:\n"
-            f'  pip install "{requirement}" '
+            '  pip install "docstring-generator-cli[fill]" '
             "--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu"
         )
 

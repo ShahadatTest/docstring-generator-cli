@@ -276,22 +276,41 @@ def test_nul_is_not_usable():
     assert not is_usable("Do a\0thing.", parse("def f():\n    pass\n"))
 
 
-def _install_requirement():
-    requirements = map(Requirement, importlib.metadata.requires("docstring-generator-cli"))
-    return next(r for r in requirements if r.name == "llama-cpp-python")
+def _llama_cpp_versions(platform, extra):
+    """The versions that pip may choose from on a platform."""
+    allowed = ["0.3.30", "0.3.32", "0.3.33", "0.3.34", "0.3.35", "0.3.36", "0.3.38"]
+    requirements = [
+        r for r in map(Requirement, importlib.metadata.requires("docstring-generator-cli"))
+        if r.name == "llama-cpp-python"
+        and (r.marker is None or r.marker.evaluate({"sys_platform": platform, "extra": extra}))
+    ]
+    for requirement in requirements:
+        allowed = list(requirement.specifier.filter(allowed))
+    return allowed if requirements else None
 
 
-def _hint_requirement(monkeypatch):
+@pytest.mark.parametrize("platform, versions", [
+    # The Windows wheels of the others crashed on a Ryzen 5 5600X (AVX-512).
+    ("win32", ["0.3.34", "0.3.35", "0.3.36"]),
+    ("linux", ["0.3.34", "0.3.35", "0.3.36"]),
+    # The arm64 Mac wheels of the others are corrupt.
+    ("darwin", ["0.3.38"]),
+])
+def test_fill_extra_allows_only_llama_cpp_versions_that_work(platform, versions):
+    assert _llama_cpp_versions(platform, extra="fill") == versions
+
+
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+def test_a_plain_install_does_not_need_llama_cpp(platform):
+    """PyPI has no wheels for it, so pip would compile C++."""
+    assert _llama_cpp_versions(platform, extra="") is None
+
+
+def test_fill_without_llama_cpp_prints_how_to_install_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "llama_cpp", None)  # makes the import fail
     with pytest.raises(SystemExit) as error:
         load_generator()
-    return Requirement(re.search(r'pip install "?(llama-cpp-python[^" ]*)', str(error.value))[1])
+    hint = Requirement(re.search(r'pip install "([^"]*)"', str(error.value))[1])
 
-
-@pytest.mark.parametrize("source", ["install", "hint"])
-def test_llama_cpp_versions_that_crash_without_avx512_are_not_allowed(source, monkeypatch):
-    """The Windows wheels of these versions crashed on a Ryzen 5 5600X."""
-    requirement = _install_requirement() if source == "install" else _hint_requirement(monkeypatch)
-    versions = ["0.3.30", "0.3.32", "0.3.33", "0.3.34", "0.3.35", "0.3.36", "0.3.38"]
-
-    assert list(requirement.specifier.filter(versions)) == ["0.3.34", "0.3.35", "0.3.36"]
+    package = importlib.metadata.metadata(hint.name)
+    assert hint.extras == {"fill"} <= set(package.get_all("Provides-Extra"))

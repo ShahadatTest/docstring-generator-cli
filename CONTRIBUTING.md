@@ -16,7 +16,7 @@ git clone https://github.com/YOUR-USERNAME/docstring-generator-cli
 cd docstring-generator-cli
 python -m venv .venv
 source .venv/bin/activate    # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+pip install -e ".[dev,fill]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
 Run the tests:

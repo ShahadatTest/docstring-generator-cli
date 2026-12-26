@@ -1,0 +1,75 @@
+# To release: set the version in pyproject.toml, commit, then push a tag of that
+# version. v0.1.0rc1 goes to TestPyPI. v0.1.0 goes to PyPI, after the owner
+# approves the run.
+name: publish
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - name: Check that the tag is the package version
+        run: test -f "dist/docstring_generator_cli-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+      - run: twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  # The other workflows use a fake model. This one runs the real one.
+  try-wheel:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PIP_ONLY_BINARY: ":all:" # fail instead of compiling C++
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - run: pip install dist/*.whl
+      - run: docgen scan examples/ | tee scan.txt && grep "3 of 4" scan.txt
+      - name: Run the install command that fill prints
+        run: |
+          hint=$({ docgen fill examples/ 2>&1 || true; } | grep -o 'pip install.*')
+          echo "$hint"
+          eval "$hint"
+      - run: docgen fill examples/ --write | tee fill.txt && grep "^wrote [1-9]" fill.txt
+      - run: git diff && python -m compileall -q examples/
+
+  publish:
+    needs: try-wheel
+    runs-on: ubuntu-latest
+    environment: ${{ contains(github.ref_name, 'rc') && 'testpypi' || 'pypi' }}
+    permissions:
+      id-token: write # trusted publishing, so there is no API token to store
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ contains(github.ref_name, 'rc') && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

@@ -9,15 +9,22 @@ It leaves existing docstrings alone, and changes no files unless you pass
 
 ## Install
 
-You need Python 3.10 or newer. The package is not on PyPI yet, so install it
-from GitHub:
+You need Python 3.10 or newer:
 
 ```bash
-pip install git+https://github.com/brownricee/docstring-generator-cli --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+pip install "docstring-generator-cli[fill]" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
-The extra index has prebuilt `llama-cpp-python` wheels. Without it, pip builds
-that package from source, which needs CMake and a C++ compiler.
+`[fill]` adds `llama-cpp-python`, which runs the model. The extra index has
+prebuilt wheels of it for Windows (x64), Linux and Apple Silicon Macs. Without
+the index, pip builds it from source, which needs CMake and a C++ compiler. On
+an Intel Mac, pip always builds it from source.
+
+If you only need `docgen scan`, this is enough:
+
+```bash
+pip install docstring-generator-cli
+```
 
 ## Usage
 
