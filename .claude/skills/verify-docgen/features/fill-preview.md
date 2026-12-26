@@ -25,6 +25,7 @@ Preconditions: fresh fixtures for RUN and a cached model.
 
 ## Gotchas
 
+- Where git has `core.autocrlf=true`, the default of Git for Windows, `git apply` rewrites an LF file with CRLF. That is git, not the diff. To compare bytes, apply with `git -c core.autocrlf=false apply -p0 p.diff`.
 - `Accumulator.__init__` in the sample takes no arguments and returns nothing, so the model tends to invent a section for it. `fill` stops there and keeps the text before it. A `generated docstring failed validation` line for it is also correct: the model repeated itself.
 - `--limit` counts generations, including ones that then fail validation. Fewer docstrings than the limit is normal.
 - A preview prints the same skips as [Write docstrings](./fill-write.md), except `file changed while fill was running` and `could not write the file`.
