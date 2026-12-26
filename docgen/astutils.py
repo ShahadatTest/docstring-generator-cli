@@ -257,7 +257,7 @@ def scan_source(source: str, path: str) -> list[dict]:
     and whether it already has a docstring.
 
     Use ast.NodeVisitor here (not ast.walk) so you can track the enclosing
-    class and report 'MyClass.my_method'.
+    classes and functions and report 'MyClass.my_method.helper'.
     """
 
     class _Visitor(ast.NodeVisitor):
@@ -284,7 +284,9 @@ def scan_source(source: str, path: str) -> list[dict]:
                     "path": path,
                 }
             )
+            self.scope.append(node.name)
             self.generic_visit(node)
+            self.scope.pop()
 
         visit_AsyncFunctionDef = visit_FunctionDef
 
