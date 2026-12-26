@@ -1,5 +1,9 @@
 # docstring-generator-cli
 
+[![PyPI version](https://img.shields.io/pypi/v/docstring-generator-cli)](https://pypi.org/project/docstring-generator-cli/)
+[![Tests](https://github.com/brownricee/docstring-generator-cli/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/brownricee/docstring-generator-cli/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/pypi/l/docstring-generator-cli)](https://github.com/brownricee/docstring-generator-cli/blob/main/LICENSE)
+
 `docgen` finds the Python functions in your code that have no docstring and
 writes Google-style docstrings for them. It uses a small language model that
 runs on your CPU, so your code stays on your machine.
