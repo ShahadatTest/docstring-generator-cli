@@ -42,7 +42,7 @@ Run `--mutants` after you edit `check.py` or the covered code. It breaks the cod
 - `layout`: inserted lines use the newline of the function they are in and the block's indent.
 - `placement`: the line right above a docstring is the end of the `def` line or the function's type comment. Other comments, blank lines and `# type: ignore` stay below the docstring, unless they were above the type comment.
 - `not-dropped`: no function under `MAX_CODE_CHARS` with a body on its own lines is skipped, unless the file's encoding cannot hold its docstring.
-- `no-crash`: `fill` finishes.
+- `no-crash`: `fill` finishes. The stub model raises if a prompt has a carriage return.
 
 ## Bounds
 

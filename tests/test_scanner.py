@@ -3,6 +3,7 @@ import os
 
 import pytest
 
+from docgen.astutils import scan_source
 from docgen.scanner import (
     Unsupported,
     function_source,
@@ -215,3 +216,11 @@ def test_prepare_rejects_a_one_line_body_after_a_multiline_signature():
     source = "def f(\n    x,\n) -> int: ...\n"
     with pytest.raises(Unsupported, match="one-line body"):
         prepare(source, {"lineno": 1, "end_lineno": 3})
+
+
+def test_function_source_drops_spaces_on_blank_lines_but_not_in_strings():
+    source = 'def f():\n    x = 1\n    \n    return """\n    \n"""\n'
+    record = scan_source(source, "x.py")[0]
+    assert function_source(source, record) == (
+        'def f():\n    x = 1\n\n    return """\n    \n"""\n'
+    )

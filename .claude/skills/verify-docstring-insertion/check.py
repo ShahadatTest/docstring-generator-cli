@@ -226,6 +226,8 @@ class NamesItsFunction:
     """Stands in for the model: documents whichever function it was shown."""
 
     def generate_batch(self, codes):
+        if any("\r" in code for code in codes):
+            raise ValueError("the model was shown a carriage return")
         return [text_for(re.search(r"def (\w+)", code).group(1)) for code in codes]
 
 
@@ -297,7 +299,7 @@ MUTANTS = {
     "byte order mark kept in the prompt": (scanner, [("split_lines(source.removeprefix(BOM))", "split_lines(source)")]),
     "unencodable docstring let through": (cli, [("if not can_encode(text, encoding):", "if False:")]),
     "line numbers used with str.splitlines()": (scanner, [("lines = split_lines(source.removeprefix(BOM))", "lines = source.removeprefix(BOM).splitlines(keepends=True)")]),
-    "CRLF kept in the prompt": (scanner, [('code.replace("\\r\\n", "\\n").replace("\\r", "\\n")', "code")]),
+    "CRLF kept in the prompt": (scanner, [('line.replace("\\r\\n", "\\n").replace("\\r", "\\n")', "line")]),
     "carriage returns kept in the answer": (generator, [('raw = raw.replace("\\r\\n", "\\n").replace("\\r", "\\n")', "raw = raw")]),
     "NUL let through": (generator, [('if "\\0" in text:', "if False:")]),
     "function slice starts one line early": (scanner, [('lines[record["lineno"] - 1 :', 'lines[max(record["lineno"] - 2, 0) :')]),

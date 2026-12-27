@@ -105,6 +105,8 @@ When you scan a folder, `docgen` ignores directories such as `.venv`,
 
 `docgen` keeps a file's line endings, its `coding:` line encoding and its UTF-8
 byte order mark.
+`fill` also handles methods with outdented comments or lines inside multiline
+strings, preserving those lines when it inserts a docstring.
 
 ## How it works
 
