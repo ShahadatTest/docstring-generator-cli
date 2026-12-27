@@ -78,6 +78,9 @@ If you preview files outside the current folder, such as `../examples/`, git
 can't apply the diff from there. `docgen` prints the folder to run
 `git apply -p0` in.
 
+On Windows, `fill --write` can update a writable file near the path-length
+limit even if the temporary filename would be too long.
+
 | Option | What it does |
 |---|---|
 | `--write` | Changes the files in place |

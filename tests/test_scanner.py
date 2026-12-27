@@ -1,8 +1,10 @@
 import ast
+import errno
 import os
 
 import pytest
 
+from docgen import scanner
 from docgen.scanner import (
     Unsupported,
     function_source,
@@ -180,6 +182,23 @@ def test_write_source_writes_a_file_that_is_open_elsewhere(tmp_path):
     path = write(tmp_path, "x = 1\n")
     with open(path, "rb"):  # on Windows this blocks os.replace
         write_source(path, "y = 2\n")
+    assert path.read_bytes() == b"y = 2\n"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("error", [errno.ENOENT, errno.ENAMETOOLONG])
+def test_write_source_falls_back_when_the_temp_path_is_too_long(tmp_path, monkeypatch, error):
+    path = write(tmp_path, "x = 1\n")
+
+    def open_with_path_limit(filename, mode):
+        if mode == "xb":
+            # The longer sibling name crosses the path limit, but the target fits.
+            raise OSError(error, os.strerror(error), filename)
+        return open(filename, mode)
+
+    monkeypatch.setattr(scanner, "open", open_with_path_limit, raising=False)
+    write_source(path, "y = 2\n")
+
     assert path.read_bytes() == b"y = 2\n"
     assert list(tmp_path.iterdir()) == [path]
 

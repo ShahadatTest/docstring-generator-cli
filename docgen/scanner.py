@@ -1,4 +1,5 @@
 import ast
+import errno
 import io
 import os
 import shutil
@@ -108,8 +109,9 @@ def _replace(target: Path, data: bytes) -> bool:
     """Swap in a new file holding data, so even a killed process loses nothing.
 
     Returns False, with target untouched, if a new file cannot stand in for it:
-    the folder refuses new files, target is open elsewhere (Windows) or a mount
-    point, or the swap would change its owner or split its hard links.
+    the folder refuses new files, the temporary path is too long, target is
+    open elsewhere (Windows) or a mount point, or the swap would change its
+    owner or split its hard links.
     """
     # Not tempfile: on Windows it retries for minutes in a folder it cannot write to.
     tmp = target.with_name(f".{target.name}.docgen-{os.getpid()}")
@@ -117,6 +119,12 @@ def _replace(target: Path, data: bytes) -> bool:
         f = open(tmp, "xb")
     except PermissionError:
         return False
+    except OSError as exc:
+        # Windows can report an overlong path as ENOENT. The target has
+        # already been opened for writing, so fall back to updating it in place.
+        if exc.errno in (errno.ENOENT, errno.ENAMETOOLONG):
+            return False
+        raise
     try:
         with f:
             shutil.copymode(target, tmp)
