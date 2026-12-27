@@ -84,6 +84,23 @@ def test_scan_source_reports_line_span_and_docstring_state():
     assert records["A.m"]["end_lineno"] == 11
 
 
+def test_nested_functions_keep_enclosing_names_without_leaking_scope():
+    source = """class Cart:
+    def total(self):
+        def price():
+            pass
+    def clear(self):
+        pass
+
+async def outer():
+    async def inner():
+        pass
+"""
+    assert [r["qualname"] for r in scan_source(source, "cart.py")] == [
+        "Cart.total", "Cart.total.price", "Cart.clear", "outer", "outer.inner"
+    ]
+
+
 def test_scan_source_lineno_is_the_def_not_the_decorator():
     source = "class A:\n    @property\n    def v(self):\n        return 1\n"
     (record,) = scan_source(source, "x.py")
