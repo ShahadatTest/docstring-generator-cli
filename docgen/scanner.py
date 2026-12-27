@@ -206,20 +206,28 @@ def function_source(source: str, record: dict) -> str:
     code = "".join(lines)
     first_line = lines[0]
     indent = first_line.removesuffix(first_line.lstrip(" \t\f"))
-    if not indent:
-        return code
 
     # A comment or a literal can extend to the left of the def line. Remove
     # the def line's indent where present, leaving literal content intact.
     literal_lines = set()
+    fstring_starts = []
     for token in tokenize.generate_tokens(io.StringIO(code).readline):
-        start_line, start_column = token.start
-        # Python 3.12+ splits f-strings into start, middle and end tokens.
-        if start_column == 0 and tokenize.tok_name[token.type].endswith("STRING_MIDDLE"):
-            literal_lines.add(start_line)
+        start_line = token.start[0]
+        # Python 3.12+ splits an f-string into several tokens. Keep all of its
+        # lines, because `{x = }` puts the spaces around x in the string.
+        name = tokenize.tok_name[token.type]
+        if name.endswith("STRING_START"):
+            fstring_starts.append(start_line)
+        elif name.endswith("STRING_END"):
+            start_line = fstring_starts.pop()
         literal_lines.update(range(start_line + 1, token.end[0] + 1))
+
+    def dedent(line: str) -> str:
+        # Spaces on a blank line would count toward MAX_CODE_CHARS.
+        return line.removeprefix(indent) if line.strip() else "\n"
+
     return "".join(
-        line if lineno in literal_lines else line.removeprefix(indent)
+        line if lineno in literal_lines else dedent(line)
         for lineno, line in enumerate(lines, start=1)
     )
 

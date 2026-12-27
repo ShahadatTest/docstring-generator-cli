@@ -126,6 +126,9 @@ def test_fill_dry_run_prints_diff_and_changes_nothing(module, stub):
     '        text = "first"\n#        print(text)\n        return text\n',
     '        return """first\nsecond\n    third\n"""\n',
     '        text = "first"\n        return f"""{text}\nsecond\n    third\n"""\n',
+    '        text = "first"\n        return f"""\n{text\n        = }"""\n',
+    # Over MAX_CODE_CHARS only if the spaces on the blank lines are counted.
+    '        text = "first"\n' + (" " * 200 + "\n") * 10 + "        return text\n",
 ])
 def test_fill_writes_method_with_outdented_lines(tmp_path, stub, body):
     path = tmp_path / "cart.py"
