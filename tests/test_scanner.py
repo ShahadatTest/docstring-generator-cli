@@ -1,6 +1,7 @@
 import ast
 import errno
 import os
+from pathlib import Path
 
 import pytest
 
@@ -187,7 +188,7 @@ def test_write_source_writes_a_file_that_is_open_elsewhere(tmp_path):
     assert list(tmp_path.iterdir()) == [path]
 
 
-@pytest.mark.parametrize("error", [errno.ENOENT, errno.ENAMETOOLONG])
+@pytest.mark.parametrize("error", [errno.ENOENT, errno.ENAMETOOLONG, errno.EINVAL])
 def test_write_source_falls_back_when_the_temp_path_is_too_long(tmp_path, monkeypatch, error):
     path = write(tmp_path, "x = 1\n")
 
@@ -202,6 +203,15 @@ def test_write_source_falls_back_when_the_temp_path_is_too_long(tmp_path, monkey
 
     assert path.read_bytes() == b"y = 2\n"
     assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_source_writes_a_file_with_the_longest_allowed_name(tmp_path):
+    # The \\?\ prefix lifts Windows's path limit, but not its limit on one name.
+    folder = Path(f"\\\\?\\{tmp_path}") if os.name == "nt" else tmp_path
+    path = write(folder, "x = 1\n", name="b" * 252 + ".py")
+    write_source(path, "y = 2\n")
+    assert path.read_bytes() == b"y = 2\n"
+    assert os.listdir(folder) == [path.name]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="chmod does not protect a folder on Windows")

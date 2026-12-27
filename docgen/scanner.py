@@ -119,9 +119,10 @@ def _replace(target: Path, data: bytes) -> bool:
     except PermissionError:
         return False
     except OSError as exc:
-        # Windows can report an overlong path as ENOENT. The target has
-        # already been opened for writing, so fall back to updating it in place.
-        if exc.errno in (errno.ENOENT, errno.ENAMETOOLONG):
+        # Windows reports an overlong path as ENOENT, and an overlong name in a
+        # \\?\ path as EINVAL. The target has already been opened for writing,
+        # so fall back to updating it in place.
+        if exc.errno in (errno.ENOENT, errno.ENAMETOOLONG, errno.EINVAL):
             return False
         raise
     try:
