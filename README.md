@@ -35,10 +35,6 @@ pip install docstring-generator-cli
 The commands below use [examples/sample.py](https://github.com/brownricee/docstring-generator-cli/blob/main/examples/sample.py)
 from this repo. Replace it with any file or folder of your own.
 
-Nested functions include their enclosing names in scan results and fill skip
-messages. For example, a helper named `price` inside `Cart.total` appears as
-`Cart.total.price`.
-
 List the functions that have no docstring. This doesn't need the model:
 
 ```bash
